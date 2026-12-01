@@ -1,0 +1,270 @@
+import assert from 'node:assert/strict';
+import { LOCAL_MENU, basePrice, slugify } from '../src/lib/menu';
+import { searchMenu } from '../src/lib/search';
+import { pushRecent } from '../src/lib/recentList';
+import { buildFakeOrder } from '../src/lib/simulator';
+import { gstOf, money } from '../src/lib/money';
+import { tableUrl } from '../src/lib/urls';
+import { STAFF_INFO } from '../src/data/staffInfo';
+
+const names = (q: string) => searchMenu(LOCAL_MENU, q).map((m) => m.name);
+
+assert.equal(LOCAL_MENU.length, 66); // 60 from the website + 6 sample drinks
+assert.equal(names('butter chicken')[0], 'Butter Chicken');
+assert.ok(names('buter chicken').includes('Butter Chicken'), 'typo tolerated');
+assert.ok(names('momo').length >= 4, 'momo finds all momos');
+assert.ok(names('momos')[0].includes('Momos'));
+assert.ok(names('naan').includes('Garlic Naan'));
+assert.ok(names('lamb').includes('Rogan Josh'), 'variant match (lamb)');
+assert.ok(names('dumpling').some((n) => n.includes('Momos')), 'description match');
+assert.equal(names('pizza').length, 0);
+assert.equal(names('').length, 0);
+assert.ok(names('GARLIC').includes('Garlic Naan'), 'case-insensitive');
+
+let r: string[] = [];
+r = pushRecent(r, 'momo'); r = pushRecent(r, 'naan'); r = pushRecent(r, 'Momo');
+assert.deepEqual(r, ['Momo', 'naan']);
+for (let i = 0; i < 20; i++) r = pushRecent(r, 'q' + i);
+assert.equal(r.length, 8);
+assert.deepEqual(pushRecent(['a'], '   '), ['a']);
+
+let seed = 1;
+const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+for (const src of ['ubereats', 'doordash', 'qr', 'website'] as const) {
+  const o = buildFakeOrder(src, LOCAL_MENU, 1001, rand);
+  assert.ok(o.items.length >= 1);
+  const sum = Math.round(o.items.reduce((s, i) => s + i.qty * i.unit_price, 0) * 100) / 100;
+  assert.equal(o.total, sum);
+  assert.ok(o.items.every((i) => i.unit_price > 0));
+  if (src === 'qr') assert.ok(o.table_no! >= 1 && o.table_no! <= 12);
+  else assert.equal(o.table_no, null);
+}
+
+assert.equal(money(25.9), '$25.90');
+assert.equal(gstOf(110), 10);
+assert.equal(basePrice(LOCAL_MENU.find((m) => m.id === 'rogan-josh')!), 24.9);
+assert.equal(slugify("King's Platter (8 pcs)"), 'king-s-platter-8-pcs');
+assert.equal(tableUrl('https://x.com/order/', 5), 'https://x.com/order/?table=5');
+assert.equal(tableUrl(''), '');
+assert.ok(LOCAL_MENU.every((m) => STAFF_INFO[m.id]), 'every dish has staff info');
+console.log('All logic tests passed');
+
+// ---------- floor plan + item options ----------
+import { DEFAULT_LAYOUT, snapPosition, tableStatus, nextTableNo, activeTableOrders } from '../src/lib/floor';
+import { lineKey, addOnsFor, defaultCourse, showsSpice } from '../src/data/modifiers';
+import { lineParts } from '../src/lib/lineText';
+import type { Order } from '../src/types';
+
+const mk = (p: Partial<Order>): Order => ({
+  id: Math.random().toString(), order_no: 1, source: 'pos', status: 'new', items: [], total: 10,
+  payment_status: 'unpaid', created_at: new Date().toISOString(), ...p,
+});
+assert.equal(tableStatus([], 5), 'free');
+assert.equal(tableStatus([], 5, { tableNo: 5, guests: 2, openedAt: '' }), 'seated');
+assert.equal(tableStatus([mk({ table_no: 5 })], 5), 'ordered');
+assert.equal(tableStatus([mk({ table_no: 5, status: 'completed' }), mk({ table_no: 5 })], 5), 'ordered', 'new add-on after the bill → ordered again');
+assert.equal(tableStatus([mk({ table_no: 5, status: 'completed' })], 5), 'bill');
+assert.equal(tableStatus([mk({ table_no: 5, status: 'completed', payment_status: 'paid' })], 5), 'free');
+assert.equal(tableStatus([mk({ table_no: 5, status: 'cancelled' })], 5), 'free');
+assert.equal(tableStatus([mk({ table_no: 6 })], 5), 'free', 'other table does not count');
+assert.equal(activeTableOrders([mk({ table_no: 5, status: 'preparing', payment_status: 'paid' })], 5).length, 1, 'paid but still cooking stays active');
+
+const t1 = DEFAULT_LAYOUT[0];
+assert.deepEqual(snapPosition(t1, -50, 9999), { x: 0, y: 640 - 86 });
+assert.deepEqual(snapPosition(t1, 123, 47), { x: 120, y: 50 });
+assert.equal(nextTableNo(DEFAULT_LAYOUT), 13);
+assert.equal(new Set(DEFAULT_LAYOUT.map((t) => t.no)).size, DEFAULT_LAYOUT.length, 'unique table numbers');
+
+const a = lineKey({ itemId: 'x', mods: [{ name: 'B', price: 0 }, { name: 'A', price: 0 }] });
+const b = lineKey({ itemId: 'x', mods: [{ name: 'A', price: 0 }, { name: 'B', price: 0 }] });
+assert.equal(a, b, 'modifier order does not matter');
+assert.notEqual(lineKey({ itemId: 'x', mods: [], seat: 1 }), lineKey({ itemId: 'x', mods: [], seat: 2 }));
+const bc = LOCAL_MENU.find((m) => m.id === 'butter-chicken')!;
+assert.ok(addOnsFor(bc).some((m) => m.name === 'Add garlic naan' && m.price === 7));
+assert.equal(defaultCourse(bc), 'Main');
+assert.equal(defaultCourse(LOCAL_MENU.find((m) => m.id === 'pani-puri')!), 'Entrée');
+assert.equal(showsSpice(LOCAL_MENU.find((m) => m.id === 'pista-kulfi')!), false);
+assert.deepEqual(
+  lineParts({ variant: 'Lamb', seat: 2, spice: 'Hot', mods: [{ name: 'NUT ALLERGY', price: 0, alert: true }, { name: 'Add raita', price: 5.5 }], note: 'side' }).map((p) => p.text),
+  ['Lamb', 'Seat 2', 'Hot', 'NUT ALLERGY', '+ raita', '“side”'],
+);
+console.log('Floor plan + options tests passed');
+
+// ---------- voids, comps, discounts, permissions ----------
+import { chargedLine, discountAmount, distributeDiscount, recalc, subtotalOf } from '../src/lib/checkMath';
+import { can } from '../src/lib/permissions';
+import { combineOrders } from '../src/lib/checkMath';
+
+const adj = { by: 'Sita', reason: 'x', at: '' };
+const items = [
+  { item_id: 'a', name: 'A', qty: 2, unit_price: 10 },
+  { item_id: 'b', name: 'B', qty: 1, unit_price: 5, voided: adj },
+  { item_id: 'c', name: 'C', qty: 1, unit_price: 8, comped: adj },
+];
+assert.equal(subtotalOf(items), 20, 'voided and comped not charged');
+assert.equal(chargedLine(items[0]), 20);
+assert.equal(discountAmount(50, 'percent', 10), 5);
+assert.equal(discountAmount(50, 'amount', 80), 50, 'discount never more than the bill');
+assert.equal(discountAmount(50, 'percent', 150), 50);
+assert.equal(discountAmount(50, 'amount', -5), 0);
+const o1 = mk({ id: 'o1', order_no: 1, items: [{ item_id: 'a', name: 'A', qty: 1, unit_price: 30 }], total: 30 });
+const o2 = mk({ id: 'o2', order_no: 2, items: [{ item_id: 'b', name: 'B', qty: 1, unit_price: 20 }], total: 20 });
+assert.equal(recalc({ ...o1, items: [{ ...o1.items[0], voided: adj }] }).total, 0);
+const pct = distributeDiscount([o1, o2], { kind: 'percent', value: 10, reason: 'VIP', by: 'R' });
+assert.equal(pct[0].total + pct[1].total, 45);
+const dol = distributeDiscount([o1, o2], { kind: 'amount', value: 25, reason: 'VIP', by: 'R' });
+assert.deepEqual(dol.map((o) => o.total), [25, 0], '$ discount fills newest order first');
+assert.equal(dol.reduce((s, o) => s + (o.discount?.amount ?? 0), 0), 25);
+assert.equal(combineOrders(dol)!.total, 25);
+assert.equal(combineOrders(dol)!.discount!.amount, 25);
+assert.equal(can('staff', 'void'), false);
+assert.equal(can('staff', 'discount'), false);
+assert.equal(can('manager', 'void'), true);
+assert.equal(can(null, 'void'), false);
+console.log('Void/comp/discount/permission tests passed');
+import { elapsed } from '../src/lib/floor';
+const old = new Date(Date.now() - 31 * 60000).toISOString();
+assert.equal(tableStatus([mk({ table_no: 5, created_at: old })], 5), 'ordered', 'docket system: no kitchen timer states');
+assert.equal(elapsed(new Date(Date.now() - 65 * 60000).toISOString()), '1:05');
+assert.equal(elapsed(new Date().toISOString()), '0:00');
+console.log('Floor timer tests passed');
+
+// ---------- transfers ----------
+import { splitForTransfer, transferable } from '../src/lib/transfer';
+const src = mk({ id: 's1', order_no: 50, table_no: 6, items: [
+  { item_id: 'butter-chicken', name: 'Butter Chicken', qty: 3, unit_price: 25.9, seat: 2 },
+  { item_id: 'garlic-naan', name: 'Garlic Naan', qty: 1, unit_price: 7 },
+  { item_id: 'raita', name: 'Raita', qty: 1, unit_price: 5.5, voided: adj },
+], total: 84.7 });
+assert.equal(transferable([src]).length, 2, 'voided lines cannot move');
+assert.equal(transferable([{ ...src, payment_status: 'paid' }]).length, 0, 'paid orders cannot move');
+const sp = splitForTransfer([src], [{ orderId: 's1', index: 0, qty: 1 }]);
+assert.equal(sp.sources[0].after.items[0].qty, 2, '2 butter chicken stay');
+assert.equal(sp.moved[0].items[0].qty, 1, '1 butter chicken moves');
+assert.equal(sp.moved[0].items[0].seat, null, 'seat number cleared on move');
+assert.equal(sp.sources[0].after.total, 58.8);
+assert.equal(sp.sources[0].emptied, false);
+const all = splitForTransfer([src], [{ orderId: 's1', index: 0, qty: 9 }, { orderId: 's1', index: 1, qty: 1 }]);
+assert.equal(all.moved[0].items[0].qty, 3, 'qty capped at what is there');
+assert.equal(all.sources[0].emptied, true, 'only the voided line is left');
+assert.equal(splitForTransfer([src], []).moved.length, 0);
+console.log('Transfer tests passed');
+
+// ---------- item counts ----------
+import { applyStock, remaining } from '../src/lib/stock';
+const counted = LOCAL_MENU.map((m) => (m.id === 'chocolate-samosa' ? { ...m, stock: 3 } : m));
+const cs1 = counted.find((m) => m.id === 'chocolate-samosa')!;
+assert.equal(remaining(cs1, 1), 2);
+assert.equal(remaining(LOCAL_MENU[0], 99), Infinity, 'uncounted dishes are unlimited');
+const r1 = applyStock(counted, [{ item_id: 'chocolate-samosa', qty: 2 }, { item_id: 'butter-chicken', qty: 4 }]);
+assert.equal(r1.menu.find((m) => m.id === 'chocolate-samosa')!.stock, 1);
+assert.equal(r1.menu.find((m) => m.id === 'butter-chicken')!.stock, undefined, 'uncounted dish untouched');
+const r2 = applyStock(r1.menu, [{ item_id: 'chocolate-samosa', qty: 1 }]);
+assert.equal(r2.menu.find((m) => m.id === 'chocolate-samosa')!.available, false, 'auto sold out at 0');
+assert.deepEqual(r2.soldOut, ['Chocolate Samosa']);
+const r3 = applyStock(r2.menu, [{ item_id: 'chocolate-samosa', qty: 1 }], -1);
+assert.equal(r3.menu.find((m) => m.id === 'chocolate-samosa')!.stock, 1, 'void puts it back');
+assert.equal(r3.menu.find((m) => m.id === 'chocolate-samosa')!.available, true);
+assert.equal(applyStock(counted, [{ item_id: 'chocolate-samosa', qty: 2, voided: {} as never }]).menu, counted, 'voided lines ignored');
+assert.equal(applyStock(counted, [{ item_id: 'chocolate-samosa', qty: 9 }]).menu.find((m) => m.id === 'chocolate-samosa')!.stock, 0, 'never below 0');
+console.log('Item count tests passed');
+
+// ---------- dockets & printers ----------
+import { kitchenDocket, receiptDocket, billDocket, toText, wrap, pad } from '../src/lib/dockets';
+import { routeItems, DEFAULT_STATIONS, toEposXml, isValidIp, printable } from '../src/lib/printers';
+const dOrder = mk({ order_no: 77, table_no: 5, guests: 2, items: [
+  { item_id: 'butter-chicken', name: 'Butter Chicken', qty: 1, unit_price: 25.9, course: 'Main', mods: [{ name: 'NUT ALLERGY', price: 0, alert: true }] },
+  { item_id: 'garlic-naan', name: 'Garlic Naan', qty: 2, unit_price: 7, course: 'Main' },
+  { item_id: 'pani-puri', name: 'Pani Puri', qty: 1, unit_price: 12.9, course: 'Entrée', voided: adj },
+], total: 39.9 });
+const routes = routeItems(dOrder.items, DEFAULT_STATIONS, LOCAL_MENU);
+assert.deepEqual(routes.map((r) => r.station.name), ['Food'], 'all dishes on the Food docket');
+const lassi = LOCAL_MENU.find((m) => m.name === 'Mango Lassi')!;
+const withDrink = [...dOrder.items, { item_id: lassi.id, name: lassi.name, qty: 2, unit_price: 7.5 } as any];
+const routesDrink = routeItems(withDrink, DEFAULT_STATIONS, LOCAL_MENU);
+assert.deepEqual(routesDrink.map((r) => [r.station.name, r.items.length]), [['Food', dOrder.items.length], ['Drinks', 1]], 'drinks go to the Drinks docket');
+// a single dish can be moved to another profile, overriding its category
+const menuOverride = LOCAL_MENU.map((m) => (m.name === 'Garlic Naan' ? { ...m, docket: 'drinks' } : m));
+const naanIdx = dOrder.items.findIndex((i: any) => i.name === 'Garlic Naan');
+if (naanIdx >= 0) assert.ok(routeItems(dOrder.items, DEFAULT_STATIONS, menuOverride).find((r) => r.station.id === 'drinks')?.items.some((i) => i.name === 'Garlic Naan'), 'per-dish docket wins');
+// a profile that no longer exists falls back to the category / Food
+assert.equal(routeItems(withDrink, DEFAULT_STATIONS, LOCAL_MENU.map((m) => ({ ...m, docket: 'gone' }))).length, 2);
+assert.equal(routeItems(withDrink, DEFAULT_STATIONS.map((s) => (s.id === 'drinks' ? { ...s, enabled: false } : s)), LOCAL_MENU).length, 1, 'disabled Drinks falls back to Food');
+const kd = toText(kitchenDocket(dOrder, routes[0].items, { station: 'Food', server: 'Sita' }));
+assert.ok(kd.some((l) => l.includes('TABLE 5')));
+assert.ok(kd.some((l) => l.includes('!! NUT ALLERGY !!')));
+assert.ok(!kd.some((l) => l.includes('PANI PURI')), 'voided dishes not on a new docket');
+assert.ok(kd.every((l) => l.length <= 48), 'fits 80mm paper');
+assert.ok(toText(kitchenDocket(dOrder, dOrder.items, { station: 'Kitchen', width: 58 }), 58).every((l) => l.length <= 32), 'fits 58mm paper');
+const vd = toText(kitchenDocket(dOrder, [dOrder.items[0]], { station: 'Kitchen', kind: 'void' }));
+assert.ok(vd[0].includes('VOID') && vd.some((l) => l.includes('DO NOT MAKE')));
+const biz = { name: 'Aagaman', address: 'Melbourne', phone: '', abn: '12 345 678 901', footer: 'Thanks' };
+const rc = toText(receiptDocket([{ ...dOrder, payment_method: 'Card' }], biz));
+assert.ok(rc.some((l) => l.includes('TAX INVOICE')) && rc.some((l) => l.includes('ABN 12 345 678 901')));
+assert.ok(rc.some((l) => l.includes('$39.90')), 'total excludes voided dish');
+assert.ok(rc.some((l) => l.includes('GST included') && l.includes('$3.63')));
+assert.ok(toText(billDocket([dOrder], biz)).some((l) => l.includes('not a tax invoice')));
+assert.equal(pad('A', 'B', 5), 'A   B');
+assert.ok(wrap('one two three four five six', 10).every((l) => l.length <= 10));
+const xml = toEposXml(kitchenDocket(dOrder, routes[0].items, { station: 'Kitchen' }));
+assert.ok(xml.startsWith('<epos-print') && xml.includes('<cut type="feed"/>') && xml.includes('reverse="true"'));
+assert.ok(!/[^\x20-\x7E]/.test(xml.replace(/&#10;/g, '')), 'printer XML is plain ASCII');
+assert.equal(printable('Entrée 🙏'), 'Entree ');
+assert.ok(isValidIp('192.168.1.50') && !isValidIp('192.168.1') && !isValidIp('300.1.1.1'));
+console.log('Docket & printer tests passed');
+
+// ---------- checkout ----------
+import { tipAmount, surchargeFor, remainingDue, equalShare, cashSuggestions, seatTotals, methodSummary, checkTotals } from '../src/lib/checkout';
+assert.equal(tipAmount(80, { kind: 'percent', value: 10 }), 8);
+assert.equal(tipAmount(80, { kind: 'amount', value: 5 }), 5);
+assert.equal(tipAmount(80, { kind: 'none' }), 0);
+assert.equal(surchargeFor(100, 1.5), 1.5);
+assert.equal(surchargeFor(100, 50), 10, 'surcharge capped at 10%');
+assert.equal(surchargeFor(100, 0), 0);
+assert.equal(remainingDue(88, [{ amount: 40 }, { amount: 48 }]), 0);
+assert.equal(remainingDue(88, [{ amount: 40 }]), 48);
+assert.equal(equalShare(100, 3), 33.33);
+assert.equal(equalShare(0.01, 1), 0.01);
+const cs = cashSuggestions(37.4);
+assert.equal(cs[0], 37.4);
+assert.ok(cs.includes(40) && cs.includes(50) && cs.every((v, i) => i === 0 || v > cs[i - 1]));
+const st = seatTotals([
+  { item_id: 'a', name: 'A', qty: 1, unit_price: 20, seat: 1 },
+  { item_id: 'b', name: 'B', qty: 2, unit_price: 5, seat: 2 },
+  { item_id: 'c', name: 'C', qty: 1, unit_price: 9, seat: null },
+  { item_id: 'd', name: 'D', qty: 1, unit_price: 50, seat: 1, voided: { by: 'x', reason: 'y', at: '' } } as any,
+]);
+assert.deepEqual(st.map((x) => [x.seat, x.amount]), [[1, 20], [2, 10], [null, 9]]);
+const pays = [
+  { method: 'Card' as const, amount: 40, surcharge: 0.6, by: 'Sita', at: '' },
+  { method: 'Cash' as const, amount: 20, surcharge: 0, tendered: 50, change: 30, by: 'Sita', at: '' },
+];
+assert.equal(methodSummary(pays), 'Card $40.60 + Cash $20.00');
+assert.equal(methodSummary([pays[0]]), 'Card');
+const paidOrder = { ...dOrder, payment_method: methodSummary(pays), tip: 5, surcharge: 0.6, payments: pays, total: 54.4 } as any;
+const ct = checkTotals([paidOrder]);
+assert.equal(ct.charged, 60);
+const rt = toText(receiptDocket([paidOrder], biz));
+assert.ok(rt.some((l) => l.includes('Tip') && l.includes('$5.00')), 'tip on receipt');
+assert.ok(rt.some((l) => l.includes('surcharge') && l.includes('$0.60')), 'surcharge on receipt');
+assert.ok(rt.some((l) => l.includes('Change') && l.includes('$30.00')), 'cash change on receipt');
+console.log('Checkout tests passed');
+
+// ---------- email + SMS receipts ----------
+import { buildReceipt, receiptEmailHtml, receiptEmailText, receiptSms, receiptSubject } from '../supabase/functions/_shared/receiptTemplate';
+const rcpt = buildReceipt([paidOrder] as any, { name: 'Aagaman', address: 'Port Melbourne', abn: '12 345 678 901', footer: 'Dhanyabad!' });
+assert.equal(rcpt.total, 60, 'total = food + surcharge + tip');
+assert.ok(rcpt.lines.every((l) => l.name !== dOrder.items.find((i: any) => i.voided)?.name), 'voided dish left off');
+const html = receiptEmailHtml(rcpt);
+assert.ok(html.includes('$60.00') && html.includes('ABN 12 345 678 901') && html.includes('Dhanyabad!') && html.includes('Tip'));
+assert.ok(html.includes('Change') && html.includes('$30.00'), 'cash change in email');
+assert.ok(!receiptEmailHtml({ ...rcpt, name: '<script>x</script>' }).includes('<script>x'), 'email escapes text');
+assert.ok(receiptEmailText(rcpt).includes('Total: $60.00'));
+assert.ok(receiptSubject(rcpt).includes('#' + dOrder.order_no));
+for (const r of [rcpt, { ...rcpt, name: 'Aagaman Indian Nepalese Restaurant 🙏', orderNo: '101, #102, #103', tableNo: 12, paidBy: 'Card $100.00 + Cash $200.00 + Other $50.00' }]) {
+  const sms = receiptSms(r);
+  assert.ok(sms.length <= 160, `SMS is one message (${sms.length})`);
+  assert.ok(/^[\x20-\x7E]+$/.test(sms), 'SMS is plain characters only');
+  assert.ok(sms.includes('$60.00'));
+}
+console.log('Receipt email/SMS tests passed');

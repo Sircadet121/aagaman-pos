@@ -1,0 +1,771 @@
+{
+  "restaurant": "Aagaman Indian Nepalese Restaurant",
+  "source": "https://www.aagamanrestaurant.com.au/menu.html (extracted 24 Nov 2026)",
+  "notes": [
+    "The website shows two price sets for many items with no label. This file uses the first (higher) set; alt_price holds the second.",
+    "Tag codes (G, D, N, S, SE, V, I, A) are copied as shown; the website does not define them. Confirm meanings with the client before showing them to customers.",
+    "Variant codes: VE = vegetarian, C = chicken, B = beef, L = lamb.",
+    "The Drinks category is a SAMPLE added for the demo (the website menu has no drinks list) - replace with Aagaman's real drinks and prices."
+  ],
+  "categories": [
+    {
+      "name": "Feed Me",
+      "items": [
+        {
+          "name": "Feed Me",
+          "description": "Shared tasting set: 2 street snacks, 1 momo, 1 grill, 1 main. Includes Jhane Ko Dal, saffron rice, raita, garlic naan. Min. 2 guests.",
+          "price": 59.0,
+          "unit": "per person",
+          "tags": []
+        },
+        {
+          "name": "Signature Feed Me",
+          "description": "Larger set: 2 of each course, prawns added to grill options. Includes Jhane Ko Dal, saffron rice, raita, garlic naan.",
+          "price": 69.0,
+          "unit": "per person",
+          "tags": []
+        }
+      ]
+    },
+    {
+      "name": "From the Streets",
+      "items": [
+        {
+          "name": "Machli Rani",
+          "description": "Shallow-fried rockling with curry leaf, mint sauce",
+          "price": 22.9,
+          "alt_price": 20.9,
+          "tags": [
+            "G",
+            "D",
+            "I"
+          ]
+        },
+        {
+          "name": "Kolkata Fried Chicken",
+          "description": "Double-fried chicken glazed with kasundi, honey, garlic, lime",
+          "price": 20.9,
+          "alt_price": 19.9,
+          "tags": [
+            "G",
+            "S",
+            "SE"
+          ]
+        },
+        {
+          "name": "Ram Ke Kachori",
+          "description": "Crisp puri with spiced potato and chickpea, three chutneys",
+          "price": 18.9,
+          "tags": [
+            "G",
+            "D"
+          ]
+        },
+        {
+          "name": "Jhol Momos (8 pcs)",
+          "description": "Dumplings in roasted tomato Himalayan broth",
+          "variants": [
+            {
+              "name": "Vegetarian",
+              "price": 16.9
+            },
+            {
+              "name": "Chicken",
+              "price": 17.9
+            }
+          ],
+          "tags": [
+            "G",
+            "D",
+            "N",
+            "SE"
+          ]
+        },
+        {
+          "name": "Chilli Momos (8 pcs)",
+          "description": "Dumplings tossed in tangy chilli house sauce",
+          "variants": [
+            {
+              "name": "Vegetarian",
+              "price": 16.9
+            },
+            {
+              "name": "Chicken",
+              "price": 17.9
+            }
+          ],
+          "tags": [
+            "G",
+            "D",
+            "SE"
+          ]
+        },
+        {
+          "name": "Chow Mein",
+          "description": "Noodles with vegetables in smoky soy-chilli glaze",
+          "variants": [
+            {
+              "name": "Vegetarian",
+              "price": 16.9
+            },
+            {
+              "name": "Chicken",
+              "price": 17.9
+            }
+          ],
+          "tags": [
+            "G",
+            "S"
+          ]
+        },
+        {
+          "name": "Classic Momos (8 pcs)",
+          "description": "Steamed dumplings with smoky tomato-sesame achar",
+          "variants": [
+            {
+              "name": "Vegetarian",
+              "price": 13.9
+            },
+            {
+              "name": "Chicken",
+              "price": 14.9
+            }
+          ],
+          "tags": [
+            "G",
+            "D",
+            "SE"
+          ]
+        },
+        {
+          "name": "Chatpate / Gilo",
+          "description": "Puffed rice with potato, onion, peas in tangy chilli mix",
+          "price": 15.9,
+          "alt_price": 14.9,
+          "tags": [
+            "G",
+            "N",
+            "V"
+          ]
+        },
+        {
+          "name": "Onion Bhaji",
+          "description": "Crispy chickpea-batter onion fritters",
+          "price": 15.9,
+          "alt_price": 13.9,
+          "tags": [
+            "G"
+          ]
+        },
+        {
+          "name": "Pani Puri",
+          "description": "Crispy shells with potato, chickpea, tamarind-mint water",
+          "price": 12.9,
+          "tags": [
+            "G",
+            "V"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "From the Flames",
+      "items": [
+        {
+          "name": "King's Platter (8 pcs)",
+          "description": "Chicken tikka, malai tikka, seekh kebab, lamb chops",
+          "price": 35.9,
+          "alt_price": 32.9,
+          "tags": [
+            "D"
+          ]
+        },
+        {
+          "name": "Lamb Chops (3 pcs)",
+          "description": "Yoghurt-and-spice marinated lamb, tandoor-charred",
+          "price": 26.9,
+          "tags": [
+            "D"
+          ]
+        },
+        {
+          "name": "Tawa Prawns (6 pcs)",
+          "description": "Australian prawns in spiced butter, garlic, onion masala",
+          "price": 24.9,
+          "alt_price": 22.9,
+          "tags": [
+            "D",
+            "A"
+          ]
+        },
+        {
+          "name": "Malai Tikka (4 pcs)",
+          "description": "Chicken in cream, cheese, roasted garlic",
+          "price": 22.9,
+          "alt_price": 20.9,
+          "tags": [
+            "D"
+          ]
+        },
+        {
+          "name": "Chicken Tikka (4 pcs)",
+          "description": "Yoghurt-marinated chicken, tandoor-charred",
+          "price": 22.9,
+          "alt_price": 20.9,
+          "tags": [
+            "D"
+          ]
+        },
+        {
+          "name": "Paneer Tikka (4 pcs)",
+          "description": "Paneer in fiery spice paste, flame-charred",
+          "price": 22.9,
+          "alt_price": 20.9,
+          "tags": [
+            "D"
+          ]
+        },
+        {
+          "name": "Seekh Kebab (4 pcs)",
+          "description": "Lamb mince with herbs and spices, flame-grilled",
+          "price": 21.9,
+          "tags": [
+            "D"
+          ]
+        },
+        {
+          "name": "Tandoori Mushroom (4 pcs)",
+          "description": "Spiced yoghurt-marinated mushrooms, tandoor-charred",
+          "price": 20.9,
+          "alt_price": 19.9,
+          "tags": [
+            "D"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Aagaman Signatures",
+      "items": [
+        {
+          "name": "Himalayan Goat Curry",
+          "description": "Slow-cooked bone-in goat with Nepalese spices",
+          "price": 27.9,
+          "alt_price": 26.9,
+          "tags": [
+            "D"
+          ]
+        },
+        {
+          "name": "Khukri Chicken Masala",
+          "description": "Tandoor chicken in tangy tomato-onion cream, finished with Khukri rum (contains alcohol)",
+          "price": 27.9,
+          "alt_price": 26.9,
+          "tags": [
+            "D",
+            "N"
+          ]
+        },
+        {
+          "name": "Malabar Prawns",
+          "description": "Australian prawns in coconut curry with curry leaves",
+          "price": 27.9,
+          "tags": [
+            "A"
+          ]
+        },
+        {
+          "name": "Gulmaly Lamb",
+          "description": "Lamb with potato, spinach, cashew, Nepalese spices",
+          "price": 26.9,
+          "tags": [
+            "N"
+          ]
+        },
+        {
+          "name": "Gurkhali Chilli Chicken",
+          "description": "Wok-tossed chicken thigh with capsicum, cashew, sweet chilli",
+          "price": 24.9,
+          "tags": [
+            "G",
+            "N",
+            "S"
+          ]
+        },
+        {
+          "name": "Dal Makhani",
+          "description": "Black lentils and kidney beans with fenugreek, ghee, cream",
+          "price": 23.9,
+          "tags": [
+            "D",
+            "N"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "The Classics",
+      "items": [
+        {
+          "name": "Butter Chicken",
+          "description": "Tandoor chicken in tomato, almond, cashew cream",
+          "price": 25.9,
+          "alt_price": 24.9,
+          "tags": [
+            "D",
+            "N"
+          ]
+        },
+        {
+          "name": "Rogan Josh",
+          "description": "Kashmiri chilli and whole-spice gravy",
+          "variants": [
+            {
+              "name": "Chicken",
+              "price": 24.9
+            },
+            {
+              "name": "Beef",
+              "price": 25.9
+            },
+            {
+              "name": "Lamb",
+              "price": 26.9
+            }
+          ],
+          "tags": [
+            "D"
+          ]
+        },
+        {
+          "name": "Goan Vindaloo",
+          "description": "Vinegar, Kashmiri chilli, coconut",
+          "variants": [
+            {
+              "name": "Chicken",
+              "price": 24.9
+            },
+            {
+              "name": "Beef",
+              "price": 25.9
+            },
+            {
+              "name": "Lamb",
+              "price": 26.9
+            }
+          ],
+          "tags": [
+            "D"
+          ]
+        },
+        {
+          "name": "Chettinad Madras",
+          "description": "South Indian curry with curry leaves, mustard seeds, coconut cream",
+          "variants": [
+            {
+              "name": "Chicken",
+              "price": 24.9
+            },
+            {
+              "name": "Beef",
+              "price": 25.9
+            },
+            {
+              "name": "Lamb",
+              "price": 26.9
+            }
+          ],
+          "tags": [
+            "D"
+          ]
+        },
+        {
+          "name": "Saag Wala",
+          "description": "Slow-cooked spinach curry with garlic and cream",
+          "variants": [
+            {
+              "name": "Chicken",
+              "price": 24.9
+            },
+            {
+              "name": "Beef",
+              "price": 25.9
+            },
+            {
+              "name": "Lamb",
+              "price": 26.9
+            }
+          ],
+          "tags": [
+            "D"
+          ]
+        },
+        {
+          "name": "Chicken Tikka Masala",
+          "description": "Tandoor chicken in tangy tomato, onion, capsicum masala",
+          "price": 25.9,
+          "alt_price": 24.9,
+          "tags": [
+            "D",
+            "N"
+          ]
+        },
+        {
+          "name": "Chatpati Machli",
+          "description": "Rockling in tangy coastal tomato-capsicum curry",
+          "price": 28.9,
+          "alt_price": 27.9,
+          "tags": [
+            "D",
+            "I"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Vegetarian / Vegan",
+      "items": [
+        {
+          "name": "Vegan Butter Chicken",
+          "description": "Soy pieces in plant-based tomato-almond cream sauce",
+          "price": 24.9,
+          "alt_price": 23.9,
+          "tags": [
+            "G",
+            "V",
+            "N",
+            "S"
+          ]
+        },
+        {
+          "name": "Soy Madras Masala",
+          "description": "Soy in vegan Madras sauce with curry leaves, coconut cream",
+          "price": 24.9,
+          "alt_price": 23.9,
+          "tags": [
+            "G",
+            "V",
+            "S"
+          ]
+        },
+        {
+          "name": "Kadhai Paneer",
+          "description": "Paneer with capsicum and onion in spiced tomato masala",
+          "price": 23.9,
+          "tags": [
+            "D"
+          ]
+        },
+        {
+          "name": "Malai Kofta",
+          "description": "Paneer-potato dumplings in cashew-cream gravy",
+          "price": 23.9,
+          "alt_price": 22.9,
+          "tags": [
+            "D",
+            "N"
+          ]
+        },
+        {
+          "name": "Palak Paneer",
+          "description": "Paneer in smooth spinach purée with garlic and cream",
+          "price": 23.9,
+          "tags": [
+            "D"
+          ]
+        },
+        {
+          "name": "Shahi Paneer",
+          "description": "Paneer in rich onion-cashew gravy",
+          "price": 23.9,
+          "tags": [
+            "D",
+            "N"
+          ]
+        },
+        {
+          "name": "Eggplant Masala",
+          "description": "Eggplant and potato in tomato-onion masala",
+          "price": 23.9,
+          "alt_price": 22.9,
+          "tags": [
+            "V"
+          ]
+        },
+        {
+          "name": "Jhane Ko Dal",
+          "description": "Yellow lentils tempered with mustard seed, curry leaf, chilli",
+          "price": 21.9,
+          "alt_price": 20.9,
+          "tags": [
+            "V"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Rice & Biryani",
+      "items": [
+        {
+          "name": "Basmati Rice",
+          "description": "Steamed basmati",
+          "price": 6.0,
+          "tags": [
+            "V"
+          ]
+        },
+        {
+          "name": "Saffron Rice",
+          "description": "Rice simmered with saffron",
+          "price": 8.9,
+          "alt_price": 7.9,
+          "tags": [
+            "D"
+          ]
+        },
+        {
+          "name": "Jeera Pyaaz Rice",
+          "description": "Basmati with cumin, shallots, spices",
+          "price": 9.9,
+          "alt_price": 8.9,
+          "tags": [
+            "D"
+          ]
+        },
+        {
+          "name": "Coconut Rice",
+          "description": "Coconut-cream rice with mustard seed, curry leaf",
+          "price": 9.9,
+          "tags": [
+            "V"
+          ]
+        },
+        {
+          "name": "Biryani",
+          "description": "Spiced rice with meat or vegetables",
+          "variants": [
+            {
+              "name": "Vegetarian",
+              "price": 22.9
+            },
+            {
+              "name": "Chicken",
+              "price": 26.9
+            },
+            {
+              "name": "Beef",
+              "price": 27.9
+            },
+            {
+              "name": "Lamb",
+              "price": 28.9
+            }
+          ],
+          "tags": [
+            "D",
+            "N"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Naan & Roti",
+      "items": [
+        {
+          "name": "Butter Naan",
+          "description": "Tandoor bread finished with butter",
+          "price": 6.0,
+          "alt_price": 5.0,
+          "tags": [
+            "G",
+            "D"
+          ]
+        },
+        {
+          "name": "Garlic Naan",
+          "description": "Tandoor bread with garlic",
+          "price": 7.0,
+          "alt_price": 5.9,
+          "tags": [
+            "G",
+            "D"
+          ]
+        },
+        {
+          "name": "Tandoori Roti",
+          "description": "Thin wholemeal flatbread with light butter",
+          "price": 5.0,
+          "alt_price": 4.5,
+          "tags": [
+            "G",
+            "D"
+          ]
+        },
+        {
+          "name": "Aloo Paratha",
+          "description": "Crisp stuffed potato paratha",
+          "price": 8.9,
+          "tags": [
+            "G",
+            "D"
+          ]
+        },
+        {
+          "name": "Cheese and Garlic Naan",
+          "description": "Naan stuffed with mozzarella, garlic, herbs",
+          "price": 10.9,
+          "tags": [
+            "G",
+            "D"
+          ]
+        },
+        {
+          "name": "Keema Naan",
+          "description": "Naan stuffed with mildly spiced lamb mince",
+          "price": 11.9,
+          "tags": [
+            "G",
+            "D"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Sides",
+      "items": [
+        {
+          "name": "Garden Salad",
+          "description": "Cucumber, tomato, onion with lemon and spice",
+          "price": 11.9,
+          "tags": [
+            "V"
+          ]
+        },
+        {
+          "name": "Raita",
+          "description": "Yoghurt with cucumber, carrot, roasted cumin",
+          "price": 5.5,
+          "alt_price": 5.0,
+          "tags": [
+            "D"
+          ]
+        },
+        {
+          "name": "Mixed Pickle / Mango Chutney",
+          "description": "Indian pickle or sweet mango chutney",
+          "price": 4.9,
+          "tags": [
+            "V"
+          ]
+        },
+        {
+          "name": "Papadums",
+          "description": "Crisp lentil-flour wafers",
+          "price": 4.9,
+          "tags": [
+            "G",
+            "V"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Desserts",
+      "items": [
+        {
+          "name": "Chocolate Samosa",
+          "description": "Samosas filled with melted chocolate, fresh cream",
+          "price": 16.9,
+          "tags": [
+            "D",
+            "N",
+            "G"
+          ]
+        },
+        {
+          "name": "Ras Malai",
+          "description": "Milk-sponge discs in saffron-cardamom cream, pistachio",
+          "price": 14.9,
+          "tags": [
+            "G",
+            "D",
+            "N"
+          ]
+        },
+        {
+          "name": "Gulab Jamun with Ice Cream",
+          "description": "Warm milk dumplings in syrup with ice cream",
+          "price": 13.9,
+          "tags": [
+            "D",
+            "N",
+            "G"
+          ]
+        },
+        {
+          "name": "Pista Kulfi",
+          "description": "Cardamom-flavoured pistachio ice cream",
+          "price": 12.9,
+          "tags": [
+            "D",
+            "N"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Drinks",
+      "items": [
+        {
+          "name": "Mango Lassi",
+          "description": "Sweet yoghurt drink blended with mango (sample)",
+          "price": 7.5,
+          "tags": [
+            "V"
+          ]
+        },
+        {
+          "name": "Masala Chiya",
+          "description": "Nepali spiced milk tea (sample)",
+          "price": 5.5,
+          "tags": [
+            "V"
+          ]
+        },
+        {
+          "name": "Soft Drink",
+          "description": "Coke, Coke No Sugar, Sprite or Fanta (sample)",
+          "price": 4.5,
+          "tags": []
+        },
+        {
+          "name": "Sparkling Water",
+          "description": "750 ml bottle (sample)",
+          "price": 8.0,
+          "tags": []
+        },
+        {
+          "name": "Everest Beer",
+          "description": "Nepali lager, 330 ml (sample)",
+          "price": 10.0,
+          "tags": []
+        },
+        {
+          "name": "House Wine (glass)",
+          "description": "Red or white (sample)",
+          "variants": [
+            {
+              "name": "Red",
+              "price": 11.0
+            },
+            {
+              "name": "White",
+              "price": 11.0
+            }
+          ],
+          "tags": []
+        }
+      ]
+    }
+  ]
+}

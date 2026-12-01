@@ -1,0 +1,186 @@
+-- Aagaman POS — Supabase schema
+-- Run once in Supabase Dashboard → SQL Editor, then run seed.sql.
+--
+-- Security model:
+--  * Anyone (website / QR customers, "anon") can READ the menu and PLACE an order,
+--    but only through place_online_order(), which looks up prices on the server
+--    so a customer can't change prices in their browser.
+--  * Only signed-in staff ("authenticated") can see and update orders.
+
+create table if not exists public.menu_items (
+  id          text primary key,
+  category    text not null,
+  name        text not null,
+  description text not null default '',
+  price       numeric(8,2),             -- null when the item has variants
+  variants    jsonb,                    -- [{ "name": "Chicken", "price": 24.90 }, ...]
+  unit        text,
+  tags        text[] not null default '{}',
+  sort        int not null default 0,
+  available   boolean not null default true,
+  stock       int check (stock >= 0)          -- item count; null = unlimited
+);
+alter table public.menu_items add column if not exists stock int check (stock >= 0);
+alter table public.menu_items add column if not exists docket text check (docket is null or char_length(docket) <= 40); -- docket profile (food / drinks …)
+
+create table if not exists public.orders (
+  id               uuid primary key default gen_random_uuid(),
+  order_no         bigint generated always as identity (start with 1001),
+  source           text not null check (source in ('pos','website','qr','ubereats','doordash')),
+  table_no         int check (table_no between 1 and 200),
+  customer_name    text check (char_length(customer_name) <= 80),
+  customer_email   text check (char_length(customer_email) <= 200),
+  customer_phone   text check (char_length(customer_phone) <= 30),
+  status           text not null default 'new' check (status in ('new','preparing','ready','completed','cancelled')),
+  items            jsonb not null,
+  total            numeric(10,2) not null check (total >= 0),
+  payment_status   text not null default 'unpaid' check (payment_status in ('unpaid','paid')),
+  payment_method   text,
+  marketing_opt_in boolean not null default false,
+  guests           int check (guests between 1 and 50),
+  created_at       timestamptz not null default now()
+);
+
+-- For databases created before these columns existed:
+alter table public.orders add column if not exists guests int check (guests between 1 and 50);
+alter table public.orders add column if not exists discount jsonb;      -- { kind, value, amount, reason, by, approvedBy }
+alter table public.orders add column if not exists void_reason text;
+alter table public.orders add column if not exists tip numeric(10,2);           -- tip on the check
+alter table public.orders add column if not exists surcharge numeric(10,2);     -- card surcharge
+alter table public.orders add column if not exists payments jsonb;              -- split payments [{ method, amount, surcharge, ... }]
+
+-- Activity log: every void, comp, discount and cancellation, with who did it and who approved it.
+create table if not exists public.audit_log (
+  id          bigint generated always as identity primary key,
+  at          timestamptz not null default now(),
+  action      text not null,
+  detail      text,
+  amount      numeric(10,2),
+  staff_name  text not null,
+  approved_by text,
+  order_no    bigint
+);
+alter table public.audit_log enable row level security;
+drop policy if exists "staff add to activity log" on public.audit_log;
+create policy "staff add to activity log" on public.audit_log for insert to authenticated with check (true);
+drop policy if exists "staff read activity log" on public.audit_log;
+create policy "staff read activity log" on public.audit_log for select to authenticated using (true);
+-- No update/delete policy: entries can't be edited or removed from the app (tamper-resistant).
+
+create index if not exists orders_created_at_idx on public.orders (created_at desc);
+
+-- Row Level Security
+alter table public.menu_items enable row level security;
+alter table public.orders     enable row level security;
+
+drop policy if exists "menu readable by everyone" on public.menu_items;
+create policy "menu readable by everyone" on public.menu_items
+  for select to anon, authenticated using (true);
+
+drop policy if exists "staff manage menu" on public.menu_items;
+create policy "staff manage menu" on public.menu_items
+  for all to authenticated using (true) with check (true);
+
+drop policy if exists "staff manage orders" on public.orders;
+create policy "staff manage orders" on public.orders
+  for all to authenticated using (true) with check (true);
+-- No anon policy on orders: customers can't read or edit anyone's orders.
+
+-- Customers place orders only through this function (prices come from menu_items).
+create or replace function public.place_online_order(
+  p_items jsonb,               -- [{ "item_id": "butter-chicken", "variant": null, "qty": 2, "note": "" }]
+  p_table_no int default null,
+  p_customer_name text default null,
+  p_customer_phone text default null
+) returns table (order_no bigint, total numeric)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  line jsonb;
+  mi public.menu_items;
+  unit_price numeric;
+  qty int;
+  clean_items jsonb := '[]'::jsonb;
+  running numeric := 0;
+  new_order public.orders;
+begin
+  if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 or jsonb_array_length(p_items) > 50 then
+    raise exception 'Order must have between 1 and 50 lines';
+  end if;
+
+  for line in select * from jsonb_array_elements(p_items) loop
+    select * into mi from public.menu_items where id = line->>'item_id' and available;
+    if not found then raise exception 'Unknown or unavailable item: %', line->>'item_id'; end if;
+
+    qty := coalesce((line->>'qty')::int, 0);
+    if qty < 1 or qty > 20 then raise exception 'Invalid quantity'; end if;
+
+    -- item counts: refuse if not enough left, otherwise count them down (0 = sold out)
+    if mi.stock is not null then
+      if mi.stock < qty then raise exception 'Only % left of %', mi.stock, mi.name; end if;
+      update public.menu_items set stock = stock - qty, available = (stock - qty) > 0 where id = mi.id;
+    end if;
+
+    if mi.variants is not null then
+      select (v->>'price')::numeric into unit_price
+        from jsonb_array_elements(mi.variants) v
+        where v->>'name' = line->>'variant';
+      if unit_price is null then raise exception 'Choose an option for %', mi.name; end if;
+    else
+      unit_price := mi.price;
+    end if;
+
+    running := running + unit_price * qty;
+    clean_items := clean_items || jsonb_build_object(
+      'item_id', mi.id, 'name', mi.name,
+      'variant', case when mi.variants is not null then line->>'variant' end,
+      'qty', qty, 'unit_price', unit_price,
+      'note', left(coalesce(line->>'note', ''), 140)
+    );
+  end loop;
+
+  insert into public.orders (source, table_no, customer_name, customer_phone, items, total)
+  values (
+    case when p_table_no is null then 'website' else 'qr' end,
+    p_table_no, left(p_customer_name, 80), left(p_customer_phone, 30), clean_items, round(running, 2)
+  )
+  returning * into new_order;
+
+  return query select new_order.order_no, new_order.total;
+end;
+$$;
+
+revoke all on function public.place_online_order(jsonb, int, text, text) from public;
+grant execute on function public.place_online_order(jsonb, int, text, text) to anon, authenticated;
+
+-- Staff iPads count dishes down (sign 1) or back up after a void (sign -1).
+create or replace function public.use_stock(p_items jsonb, p_sign int default 1)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare line jsonb;
+begin
+  if p_sign not in (1, -1) then raise exception 'sign must be 1 or -1'; end if;
+  for line in select * from jsonb_array_elements(p_items) loop
+    update public.menu_items
+      set stock = greatest(0, stock - p_sign * greatest(0, least(50, coalesce((line->>'qty')::int, 0)))),
+          available = case
+            when greatest(0, stock - p_sign * greatest(0, least(50, coalesce((line->>'qty')::int, 0)))) > 0 then (available or p_sign = -1)
+            else false end
+      where id = line->>'item_id' and stock is not null;
+  end loop;
+end;
+$$;
+revoke all on function public.use_stock(jsonb, int) from public;
+grant execute on function public.use_stock(jsonb, int) to authenticated;
+
+-- Live updates: new orders appear on the iPad instantly.
+do $$
+begin
+  alter publication supabase_realtime add table public.orders;
+exception when duplicate_object then null;
+end $$;

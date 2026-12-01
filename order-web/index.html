@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Order online · Aagaman Indian Nepalese Restaurant</title>
+<style>
+  :root { --brand:#2B2F36; --brand-dark:#16191D; --accent:#8C939E; --bg:#F4F5F6; --card:#fff; --text:#1C1F23; --muted:#6B7078; --border:#E2E4E8; --good:#2F8F5B; --danger:#D64545; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; background:var(--bg); color:var(--text); padding-bottom:96px; }
+  header { background:var(--brand); color:#fff; padding:18px 16px 14px; }
+  header h1 { margin:0; font-size:20px; }
+  header p { margin:4px 0 0; opacity:.85; font-size:14px; }
+  .table-banner { background:var(--accent); color:#fff; font-weight:800; text-align:center; padding:10px; }
+  .wrap { max-width:760px; margin:0 auto; padding:12px; }
+  .notice { background:#FFF4E0; border:1px solid #F0C97A; border-radius:12px; padding:12px; margin-bottom:12px; font-size:14px; }
+  .search { position:relative; }
+  .search input { width:100%; font-size:17px; padding:14px 40px 14px 14px; border-radius:14px; border:2px solid var(--border); background:var(--card); color:var(--text); }
+  .search input:focus { outline:none; border-color:var(--brand); }
+  .search .x { position:absolute; right:10px; top:10px; border:0; background:none; font-size:20px; color:var(--muted); cursor:pointer; padding:4px 8px; }
+  .recent { position:absolute; top:58px; left:0; right:0; background:var(--card); border:1px solid var(--border); border-radius:14px; box-shadow:0 6px 18px rgba(0,0,0,.12); z-index:5; display:none; }
+  .recent .head { display:flex; justify-content:space-between; padding:10px 14px; font-size:12px; font-weight:800; color:var(--muted); text-transform:uppercase; }
+  .recent .head button { border:0; background:none; color:var(--brand); font-weight:700; cursor:pointer; }
+  .recent .row { display:block; width:100%; text-align:left; border:0; background:none; padding:12px 14px; font-size:16px; cursor:pointer; color:var(--text); }
+  .recent .row:hover { background:var(--bg); }
+  .chips { display:flex; gap:8px; overflow-x:auto; padding:12px 0 6px; scrollbar-width:none; }
+  .chip { flex:0 0 auto; border:1px solid var(--border); background:var(--card); border-radius:999px; padding:8px 14px; font-weight:600; font-size:14px; cursor:pointer; color:var(--text); }
+  .chip.on { background:var(--brand); border-color:var(--brand); color:#fff; }
+  .cat-title { font-size:18px; font-weight:800; margin:18px 4px 8px; }
+  .item { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px; margin-bottom:10px; display:flex; gap:12px; align-items:center; }
+  .item .info { flex:1; }
+  .item .name { font-weight:700; font-size:16px; }
+  .item .desc { color:var(--muted); font-size:14px; margin-top:3px; }
+  .item .price { color:var(--brand); font-weight:800; margin-top:6px; }
+  .add { border:0; background:var(--brand); color:#fff; font-weight:800; font-size:15px; border-radius:12px; padding:10px 14px; cursor:pointer; white-space:nowrap; }
+  .muted { color:var(--muted); }
+  .cartbar { position:fixed; left:12px; right:12px; bottom:16px; max-width:736px; margin:0 auto; background:var(--brand); color:#fff; border:0; border-radius:16px; padding:18px; font-size:17px; font-weight:800; cursor:pointer; display:none; }
+  dialog { border:0; border-radius:18px; padding:0; width:min(560px, 94vw); max-height:90vh; background:var(--bg); color:var(--text); }
+  dialog::backdrop { background:rgba(0,0,0,.45); }
+  .dlg { padding:18px; }
+  .dlg h2 { margin:0 0 12px; font-size:20px; }
+  .opt { display:flex; justify-content:space-between; width:100%; background:var(--card); border:1.5px solid var(--border); border-radius:12px; padding:16px; margin-bottom:8px; font-size:17px; cursor:pointer; color:var(--text); }
+  .opt b { color:var(--brand); }
+  .line { display:flex; align-items:center; gap:8px; padding:10px 0; border-bottom:1px solid var(--border); }
+  .line .n { flex:1; }
+  .q { width:34px; height:34px; border-radius:17px; border:0; background:#E9EBEF; font-size:18px; font-weight:800; color:var(--brand); cursor:pointer; }
+  .field { width:100%; font-size:16px; padding:12px; border-radius:12px; border:1.5px solid var(--border); margin-top:8px; background:var(--card); color:var(--text); }
+  .btn { width:100%; border:0; border-radius:12px; padding:15px; font-weight:800; font-size:16px; cursor:pointer; margin-top:12px; }
+  .btn.primary { background:var(--brand); color:#fff; }
+  .btn.secondary { background:var(--card); color:var(--brand); border:1px solid var(--border); }
+  .btn:disabled { opacity:.5; cursor:default; }
+  .err { color:var(--danger); font-weight:700; margin-top:8px; }
+  .done { text-align:center; padding:28px 18px; }
+  .done .big { font-size:44px; font-weight:800; color:var(--brand); margin:8px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Aagaman Indian Nepalese Restaurant</h1>
+  <p id="sub">Order online · pickup</p>
+</header>
+<div id="tableBanner" class="table-banner" hidden></div>
+
+<main class="wrap">
+  <div id="notice" class="notice" hidden></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search the menu — momo, curry, naan…" autocomplete="off" aria-label="Search the menu">
+    <button class="x" id="qx" aria-label="Clear search" hidden>✕</button>
+    <div class="recent" id="recent">
+      <div class="head"><span>Recent searches</span><button id="clearRecent">Clear</button></div>
+      <div id="recentList"></div>
+    </div>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div id="menu"></div>
+</main>
+
+<button class="cartbar" id="cartbar"></button>
+
+<dialog id="variantDlg"><div class="dlg"><h2 id="vTitle"></h2><div id="vOpts"></div>
+  <button class="btn secondary" onclick="variantDlg.close()">Cancel</button></div></dialog>
+
+<dialog id="cartDlg"><div class="dlg">
+  <h2>Your order</h2>
+  <div id="lines"></div>
+  <p style="display:flex;justify-content:space-between;font-size:20px;font-weight:800"><span>Total</span><span id="total"></span></p>
+  <p class="muted" style="margin-top:-8px">Prices include GST. Pay at the counter.</p>
+  <div id="contact">
+    <input class="field" id="cname" maxlength="80" placeholder="Your name" autocomplete="name">
+    <input class="field" id="cphone" maxlength="20" placeholder="Mobile (optional, so we can reach you)" inputmode="tel" autocomplete="tel">
+  </div>
+  <div id="placeErr" class="err" hidden></div>
+  <button class="btn primary" id="placeBtn">Place order</button>
+  <button class="btn secondary" onclick="cartDlg.close()">Keep browsing</button>
+</div></dialog>
+
+<dialog id="doneDlg"><div class="dlg done">
+  <div>Order received!</div>
+  <div class="big" id="doneNo"></div>
+  <div id="doneText" class="muted"></div>
+  <button class="btn primary" onclick="doneDlg.close()">Done</button>
+</div></dialog>
+
+<script src="config.js"></script>
+<script type="module">
+  const cfg = window.AAGAMAN_CONFIG || {};
+  const LIVE = !!(cfg.supabaseUrl && cfg.supabaseAnonKey);
+  const params = new URLSearchParams(location.search);
+  const tableRaw = parseInt(params.get('table') || '', 10);
+  const TABLE = Number.isInteger(tableRaw) && tableRaw >= 1 && tableRaw <= 200 ? tableRaw : null;
+
+  const $ = (id) => document.getElementById(id);
+  const money = (n) => '$' + Number(n).toFixed(2);
+  const el = (tag, props = {}, ...kids) => {
+    const e = document.createElement(tag);
+    Object.assign(e, props);
+    for (const k of kids) e.append(k);
+    return e;
+  };
+  const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/g, ' ');
+
+  let sb = null;
+  let menu = [];
+  let category = '';
+  let cart = []; // {key, item_id, name, variant, unit_price, qty}
+
+  if (TABLE) {
+    $('tableBanner').hidden = false;
+    $('tableBanner').textContent = `Table ${TABLE} — order here and we'll bring it to your table`;
+    $('sub').textContent = 'Order from your table';
+    $('contact').hidden = true;
+  }
+
+  async function loadMenu() {
+    if (LIVE) {
+      const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+      sb = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: false } });
+      const { data, error } = await sb.from('menu_items').select('*').eq('available', true).order('sort');
+      if (error) throw error;
+      menu = data.map((r) => ({ ...r, price: r.price == null ? null : Number(r.price) }));
+    } else {
+      const raw = await (await fetch('menu.json')).json();
+      menu = raw.categories.flatMap((c) => c.items.map((i) => ({ id: slug(i.name), category: c.name, ...i })));
+      const n = $('notice');
+      n.hidden = false;
+      n.textContent = 'Preview mode: the ordering system is not connected yet, so orders can’t be placed. (Add the Supabase details to config.js.)';
+    }
+  }
+
+  // ---------- search with recent searches ----------
+  const RKEY = 'aagaman.web.recent';
+  const getRecent = () => { try { return JSON.parse(localStorage.getItem(RKEY) || '[]'); } catch { return []; } };
+  const setRecent = (l) => { try { localStorage.setItem(RKEY, JSON.stringify(l)); } catch {} };
+  function remember(term) {
+    term = term.trim();
+    if (!term) return;
+    setRecent([term, ...getRecent().filter((x) => x.toLowerCase() !== term.toLowerCase())].slice(0, 8));
+  }
+  function showRecent() {
+    const list = getRecent();
+    const box = $('recent');
+    if ($('q').value || !list.length) { box.style.display = 'none'; return; }
+    $('recentList').replaceChildren(...list.map((t) => el('button', { className: 'row', textContent: '↺  ' + t, onmousedown: (e) => { e.preventDefault(); $('q').value = t; onSearch(); } })));
+    box.style.display = 'block';
+  }
+  function matches(item, q) {
+    const hay = norm(`${item.name} ${item.description} ${item.category} ${(item.variants || []).map((v) => v.name).join(' ')}`);
+    return norm(q).split(' ').filter(Boolean).every((t) => hay.split(' ').some((w) => w.startsWith(t)) || hay.includes(t));
+  }
+  function onSearch() { $('qx').hidden = !$('q').value; showRecent(); render(); }
+  $('q').addEventListener('input', onSearch);
+  $('q').addEventListener('focus', showRecent);
+  $('q').addEventListener('blur', () => { $('recent').style.display = 'none'; });
+  $('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') { remember($('q').value); $('q').blur(); } });
+  $('qx').addEventListener('click', () => { $('q').value = ''; onSearch(); $('q').focus(); });
+  $('clearRecent').addEventListener('mousedown', (e) => { e.preventDefault(); setRecent([]); showRecent(); });
+
+  // ---------- menu ----------
+  function priceLabel(i) {
+    if (i.variants && i.variants.length) return 'from ' + money(Math.min(...i.variants.map((v) => v.price)));
+    return money(i.price) + (i.unit ? ' ' + i.unit : '');
+  }
+  function render() {
+    const q = $('q').value.trim();
+    const cats = [...new Set(menu.map((m) => m.category))];
+    $('chips').hidden = !!q;
+    $('chips').replaceChildren(
+      el('button', { className: 'chip' + (category ? '' : ' on'), textContent: 'All', onclick: () => { category = ''; render(); } }),
+      ...cats.map((c) => el('button', { className: 'chip' + (category === c ? ' on' : ''), textContent: c, onclick: () => { category = c; render(); } })),
+    );
+    const list = q ? menu.filter((m) => matches(m, q)) : menu.filter((m) => !category || m.category === category);
+    const out = [];
+    if (q) out.push(el('p', { className: 'muted', textContent: list.length ? `${list.length} result${list.length === 1 ? '' : 's'}` : `No dishes match “${q}”` }));
+    let last = '';
+    for (const i of list) {
+      if (!q && i.category !== last) { out.push(el('div', { className: 'cat-title', textContent: i.category })); last = i.category; }
+      out.push(el('div', { className: 'item' },
+        el('div', { className: 'info' },
+          el('div', { className: 'name', textContent: i.name }),
+          el('div', { className: 'desc', textContent: i.description }),
+          el('div', { className: 'price', textContent: priceLabel(i) })),
+        el('button', { className: 'add', textContent: 'Add +', onclick: () => { if (q) remember(q); add(i); } })));
+    }
+    $('menu').replaceChildren(...out);
+  }
+
+  // ---------- cart ----------
+  function add(item, variant) {
+    if (item.variants && item.variants.length && !variant) {
+      $('vTitle').textContent = item.name + ': choose option';
+      $('vOpts').replaceChildren(...item.variants.map((v) =>
+        el('button', { className: 'opt', onclick: () => { variantDlg.close(); add(item, v); } }, el('span', { textContent: v.name }), el('b', { textContent: money(v.price) }))));
+      variantDlg.showModal();
+      return;
+    }
+    const key = item.id + (variant ? ':' + variant.name : '');
+    const found = cart.find((l) => l.key === key);
+    if (found) found.qty += 1;
+    else cart.push({ key, item_id: item.id, name: item.name, variant: variant ? variant.name : null, unit_price: variant ? variant.price : item.price, qty: 1 });
+    renderCart();
+  }
+  const total = () => Math.round(cart.reduce((s, l) => s + l.qty * l.unit_price, 0) * 100) / 100;
+  function renderCart() {
+    const count = cart.reduce((s, l) => s + l.qty, 0);
+    $('cartbar').style.display = count ? 'block' : 'none';
+    $('cartbar').textContent = `View order (${count}) · ${money(total())}`;
+    $('lines').replaceChildren(...cart.map((l) => el('div', { className: 'line' },
+      el('div', { className: 'n' }, el('div', { textContent: l.name + (l.variant ? ` (${l.variant})` : ''), style: 'font-weight:700' }), el('div', { className: 'muted', textContent: money(l.qty * l.unit_price) })),
+      el('button', { className: 'q', textContent: '−', ariaLabel: 'Remove one', onclick: () => { l.qty -= 1; cart = cart.filter((x) => x.qty > 0); renderCart(); if (!cart.length) cartDlg.close(); } }),
+      el('span', { textContent: String(l.qty), style: 'width:24px;text-align:center;font-weight:800' }),
+      el('button', { className: 'q', textContent: '+', ariaLabel: 'Add one', onclick: () => { l.qty += 1; renderCart(); } }))));
+    $('total').textContent = money(total());
+    $('placeBtn').disabled = !LIVE || !cart.length;
+    $('placeBtn').textContent = LIVE ? `Place order · ${money(total())}` : 'Ordering not connected yet';
+  }
+  $('cartbar').addEventListener('click', () => { $('placeErr').hidden = true; cartDlg.showModal(); });
+
+  $('placeBtn').addEventListener('click', async () => {
+    const name = $('cname').value.trim();
+    if (!TABLE && !name) { $('placeErr').hidden = false; $('placeErr').textContent = 'Please add your name for pickup.'; return; }
+    $('placeBtn').disabled = true;
+    $('placeBtn').textContent = 'Sending…';
+    const { data, error } = await sb.rpc('place_online_order', {
+      p_items: cart.map((l) => ({ item_id: l.item_id, variant: l.variant, qty: l.qty })),
+      p_table_no: TABLE,
+      p_customer_name: TABLE ? null : name,
+      p_customer_phone: TABLE ? null : ($('cphone').value.trim() || null),
+    });
+    if (error || !data || !data.length) {
+      $('placeErr').hidden = false;
+      const m = error && /^(Only \d+ left|Unknown or unavailable)/.test(error.message || '') ? error.message.replace(/^Unknown or unavailable item:.*/, 'Sorry, something in your order just sold out.') : null;
+      $('placeErr').textContent = m || 'Sorry, the order didn’t go through. Please try again or ask our staff.';
+      renderCart();
+      return;
+    }
+    cartDlg.close();
+    $('doneNo').textContent = '#' + data[0].order_no;
+    $('doneText').textContent = TABLE
+      ? `Your order is with the kitchen. Total ${money(data[0].total)} — pay at the counter when you're ready.`
+      : `Thanks ${name}! We'll have it ready for pickup. Total ${money(data[0].total)} — pay when you collect.`;
+    doneDlg.showModal();
+    cart = [];
+    renderCart();
+  });
+
+  try {
+    await loadMenu();
+  } catch (e) {
+    $('notice').hidden = false;
+    $('notice').textContent = 'Menu could not be loaded. Please refresh or ask our staff.';
+  }
+  render();
+  renderCart();
+</script>
+</body>
+</html>

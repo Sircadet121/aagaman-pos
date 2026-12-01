@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Printable table QR codes · Aagaman</title>
+<style>
+  body { font-family: -apple-system, Arial, sans-serif; margin: 20px; color: #1C1F23; }
+  .controls { margin-bottom: 16px; }
+  .controls input { width: 70px; font-size: 16px; padding: 6px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+  .card { border: 2px solid #2B2F36; border-radius: 16px; padding: 16px; text-align: center; page-break-inside: avoid; }
+  .card h2 { margin: 0; color: #2B2F36; font-size: 18px; }
+  .card .t { font-size: 28px; font-weight: 800; margin: 6px 0 10px; }
+  .card img { width: 170px; height: 170px; }
+  .card p { margin: 8px 0 0; font-size: 13px; color: #6B7078; }
+  @media print { .controls { display: none; } body { margin: 0; } }
+</style>
+</head>
+<body>
+  <div class="controls">
+    Tables: <input id="n" type="number" min="1" max="60" value="12">
+    <button onclick="build()">Update</button>
+    <button onclick="print()">Print</button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <script src="qrcode.js"></script>
+  <script>
+    // QR codes point to this site's index.html with ?table=N
+    const base = location.href.replace(/qr-sheet\.html.*$/, '');
+    function qrImg(text) {
+      const qr = qrcode(0, 'M');
+      qr.addData(text);
+      qr.make();
+      const img = new Image();
+      img.src = qr.createDataURL(6, 2);
+      img.alt = 'QR code for ' + text;
+      return img;
+    }
+    function card(title, url) {
+      const d = document.createElement('div');
+      d.className = 'card';
+      const h = document.createElement('h2'); h.textContent = 'Aagaman';
+      const t = document.createElement('div'); t.className = 't'; t.textContent = title;
+      const p = document.createElement('p'); p.textContent = 'Scan to see the menu & order from your table';
+      d.append(h, t, qrImg(url), p);
+      return d;
+    }
+    function build() {
+      const n = Math.min(60, Math.max(1, parseInt(document.getElementById('n').value, 10) || 12));
+      const grid = document.getElementById('grid');
+      grid.replaceChildren();
+      for (let i = 1; i <= n; i++) grid.append(card('Table ' + i, base + '?table=' + i));
+    }
+    build();
+  </script>
+</body>
+</html>
